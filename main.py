@@ -32,7 +32,7 @@ try:
 except ImportError:
     from hub_bridge import HUB_PROTOCOL_VERSION, emit_hub_event
 
-PLUGIN_VERSION = "1.4.0"
+PLUGIN_VERSION = "1.4.1"
 
 # 白名单解析缓存 TTL（秒）：配置修改后最多延迟该时长生效
 _WL_CACHE_TTL = 60
@@ -49,7 +49,7 @@ class IgnoreAtPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig = None):
         super().__init__(context)
         self.config = config or {}
-        # 忽略统计：持久化到 plugin_data，重启不丢失
+        # 忽略统计：通过 StarTools.get_data_dir() 持久化到 data/plugin_data/astrbot_plugin_ignore_at/stats.json
         # users 结构: {f"{群号}|{发送者ID}": {"name": 昵称, "count": 次数}}
         self.stats = {"ignored": 0, "users": {}}
         try:
@@ -62,6 +62,7 @@ class IgnoreAtPlugin(Star):
             )
         os.makedirs(_data_dir, exist_ok=True)
         self._stats_path = os.path.join(_data_dir, "stats.json")
+        # 仅只读迁移历史旧版数据至 StarTools.get_data_dir()（data/plugin_data/<plugin_name>），所有写入均严格位于标准数据目录
         _legacy_stats = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "plugin_data",

@@ -50,7 +50,7 @@ bot 开启**群聊全响应**时，别人 @ 别人（如 A 发“@B 吃饭去”
 - 拦截是"静默忽略"，不会发送任何提示消息
 - 同时 @ 本 bot 和他人（如 “@bot @B 一起玩”）→ 有效呼叫，放行
 - 仅监听群聊消息，私聊不受影响
-- 忽略统计按"群号 + 用户"累计并随 `/atignore 报表` 展示；旧版 stats.json（仅总数）兼容读取
+- 忽略统计按"群号 + 用户"累计并通过 `StarTools.get_data_dir()` 持久化到 `data/plugin_data/astrbot_plugin_ignore_at/stats.json`，随 `/atignore 报表` 展示；旧版 stats.json（仅总数）兼容读取
 - 与本机 `astrbot_plugin_anti_flood` 可同时使用：anti_flood 管刷屏与 bot 消息过滤，本插件管他人互 @ 的忽略
 
 ## 更新记录
