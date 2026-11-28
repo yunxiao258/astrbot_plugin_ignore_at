@@ -19,10 +19,10 @@ import time
 from datetime import datetime
 
 from astrbot.api import AstrBotConfig, logger
-from astrbot.api.event import filter, AstrMessageEvent
+from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.event.filter import EventMessageType
 from astrbot.api.message_components import At, Plain
-from astrbot.api.star import Context, Star, StarTools, register
+from astrbot.api.star import Context, Star, StarTools
 
 PLUGIN_NAME = "astrbot_plugin_ignore_at"
 PLUGIN_AUTHOR = "云晓"
@@ -32,7 +32,7 @@ try:
 except ImportError:
     from hub_bridge import HUB_PROTOCOL_VERSION, emit_hub_event
 
-PLUGIN_VERSION = "1.4.1"
+PLUGIN_VERSION = "1.4.2"
 
 # 白名单解析缓存 TTL（秒）：配置修改后最多延迟该时长生效
 _WL_CACHE_TTL = 60
@@ -41,7 +41,6 @@ _WL_CACHE_TTL = 60
 _QUIET_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$")
 
 
-@register(PLUGIN_NAME, PLUGIN_AUTHOR, PLUGIN_DESC, PLUGIN_VERSION)
 class IgnoreAtPlugin(Star):
     HUB_PROTOCOL_VERSION = HUB_PROTOCOL_VERSION
     """添加了忽略别人 @ 别人（非本 bot）的消息，管理员与白名单用户豁免。"""
@@ -56,7 +55,9 @@ class IgnoreAtPlugin(Star):
             _data_dir = os.path.abspath(str(StarTools.get_data_dir(PLUGIN_NAME)))
         except Exception:
             _data_dir = os.path.join(
-                os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                os.path.dirname(
+                    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+                ),
                 "plugin_data",
                 PLUGIN_NAME,
             )
@@ -71,6 +72,7 @@ class IgnoreAtPlugin(Star):
         )
         if os.path.isfile(_legacy_stats) and not os.path.exists(self._stats_path):
             import shutil
+
             try:
                 shutil.copy2(_legacy_stats, self._stats_path)
             except Exception:
@@ -231,7 +233,12 @@ class IgnoreAtPlugin(Star):
             if name and not entry.get("name"):
                 entry["name"] = name[:20]
             entry["count"] = int(entry.get("count", 0)) + 1
-            emit_hub_event(PLUGIN_NAME, "ignore_at.blocked", {"group_id": gid, "user_id": sender_id, "nickname": name}, self.context)
+            emit_hub_event(
+                PLUGIN_NAME,
+                "ignore_at.blocked",
+                {"group_id": gid, "user_id": sender_id, "nickname": name},
+                self.context,
+            )
         except Exception as e:  # noqa: BLE001
             logger.warning(f"【{PLUGIN_NAME}】统计记录异常: {e}")
 
@@ -250,7 +257,7 @@ class IgnoreAtPlugin(Star):
                 count = int(v.get("count", 0))
             except (TypeError, ValueError):
                 continue
-            name = str(v.get("name") or k[len(prefix):])
+            name = str(v.get("name") or k[len(prefix) :])
             rows.append((count, name))
         total_users = len(rows)
         if not rows:
@@ -261,8 +268,10 @@ class IgnoreAtPlugin(Star):
             )
         rows.sort(key=lambda r: -r[0])
         medals = ["🥇", "🥈", "🥉"]
-        lines = [f"📊 忽略排行报表（共 {total_users} 人上榜 · 累计 {self.stats['ignored']} 条）",
-                 "━━━━━━━━━━━━━━━━━━━━━━"]
+        lines = [
+            f"📊 忽略排行报表（共 {total_users} 人上榜 · 累计 {self.stats['ignored']} 条）",
+            "━━━━━━━━━━━━━━━━━━━━━━",
+        ]
         for i, (count, name) in enumerate(rows[:10]):
             icon = medals[i] if i < 3 else f"{i + 1}."
             display = name if len(name) <= 12 else name[:11] + "…"
@@ -275,23 +284,29 @@ class IgnoreAtPlugin(Star):
     async def atignore_status(self, event: AstrMessageEvent):
         """查看本插件状态：/atignore 状态；/atignore 报表 查看忽略排行"""
         args = str(getattr(event, "message_str", "") or "").strip()
-        m = re.match(r"^[\\/／]?\s*(?:atignore|忽略状态)\s*(.*)$", args, re.S)
+        m = re.match(r"^[\\/／]?\s*(?:atignore|忽略状态)\s*(.*)$", args, re.DOTALL)
         sub = (m.group(1) or "").strip() if m else ""
         if sub in ("帮助", "help", "?"):
-            return event.chain_result([Plain(
-                f"【无视互 @ 插件 v{PLUGIN_VERSION}】\n"
-                "- /atignore（或 /忽略状态）：查看拦截统计与配置状态\n"
-                "- /atignore 报表：查看本群互 @ 忽略排行 Top10\n"
-                "- /atignore 清空：清空累计忽略统计（管理员）\n"
-                "- /atignore 帮助：显示本帮助"
-            )])
+            return event.chain_result(
+                [
+                    Plain(
+                        f"【无视互 @ 插件 v{PLUGIN_VERSION}】\n"
+                        "- /atignore（或 /忽略状态）：查看拦截统计与配置状态\n"
+                        "- /atignore 报表：查看本群互 @ 忽略排行 Top10\n"
+                        "- /atignore 清空：清空累计忽略统计（管理员）\n"
+                        "- /atignore 帮助：显示本帮助"
+                    )
+                ]
+            )
         if sub in ("清空", "重置", "clear", "reset"):
             try:
                 is_adm = bool(event.is_admin())
             except Exception:
                 is_adm = False
             if not is_adm:
-                return event.chain_result([Plain("【无视互 @ 插件】仅管理员可清空统计")])
+                return event.chain_result(
+                    [Plain("【无视互 @ 插件】仅管理员可清空统计")]
+                )
             self.stats = {"ignored": 0, "users": {}}
             self._save_stats()
             return event.chain_result([Plain("【无视互 @ 插件】已清空忽略统计数据")])
@@ -354,7 +369,10 @@ class IgnoreAtPlugin(Star):
         return {
             "version": PLUGIN_VERSION,
             "status": "online",
-            "metrics": {"累计忽略": int(self.stats.get("ignored", 0)), "共享Bot数": len(getattr(self, "_hub_extra_bots", set()))},
+            "metrics": {
+                "累计忽略": int(self.stats.get("ignored", 0)),
+                "共享Bot数": len(getattr(self, "_hub_extra_bots", set())),
+            },
             "actions": ["get_stats", "sync_bot_ids"],
         }
 

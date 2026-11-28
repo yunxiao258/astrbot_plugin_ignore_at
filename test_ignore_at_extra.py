@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ignore_at 插件新功能测试（v1.2.0）：用户级忽略统计报表、静默时段。"""
 
 import asyncio
@@ -12,8 +11,8 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from astrbot.api.message_components import At  # noqa: E402
-from astrbot_plugin_ignore_at.main import IgnoreAtPlugin  # noqa: E402
+from astrbot.api.message_components import At
+from astrbot_plugin_ignore_at.main import IgnoreAtPlugin
 
 
 class FakeMessageObj:
@@ -23,11 +22,21 @@ class FakeMessageObj:
 
 
 class FakeEvent:
-    def __init__(self, message_str="", sender_id="u1", sender_name="小明",
-                 group_id="123", at_targets=None, is_admin=False, private=False):
+    def __init__(
+        self,
+        message_str="",
+        sender_id="u1",
+        sender_name="小明",
+        group_id="123",
+        at_targets=None,
+        is_admin=False,
+        private=False,
+    ):
         self.message_str = message_str
         # 使用真实 At 组件（main.py 用 isinstance 校验）
-        self.message_obj = FakeMessageObj(message=[At(qq=t) for t in (at_targets or [])])
+        self.message_obj = FakeMessageObj(
+            message=[At(qq=t) for t in (at_targets or [])]
+        )
         self._sid = sender_id
         self._name = sender_name
         self._gid = group_id

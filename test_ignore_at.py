@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
 """无视他人互相 @ 插件单元测试：at 目标识别、有效呼叫判定、豁免、统计持久化、脏值防御
 
 使用内存替身（FakeEvent/FakeMessageObj）与临时目录持久化，不联网、不写真实 plugin_data。
 """
+
 import asyncio
 import os
 import sys
@@ -11,9 +11,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from astrbot_plugin_ignore_at.main import IgnoreAtPlugin, _WL_CACHE_TTL  # noqa: E402
-
-from astrbot.core.message.components import At, AtAll, Plain  # noqa: E402
+from astrbot.core.message.components import At, AtAll, Plain
+from astrbot_plugin_ignore_at.main import _WL_CACHE_TTL, IgnoreAtPlugin
 
 
 class FakeMessageObj:
