@@ -21,9 +21,8 @@ from datetime import datetime
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.event import filter, AstrMessageEvent
 from astrbot.api.event.filter import EventMessageType
-from astrbot.api.message_components import Plain
-from astrbot.api.star import Context, Star, register
-from astrbot.core.message.components import At
+from astrbot.api.message_components import At, Plain
+from astrbot.api.star import Context, Star, StarTools, register
 
 PLUGIN_NAME = "astrbot_plugin_ignore_at"
 PLUGIN_AUTHOR = "云晓"
@@ -33,7 +32,7 @@ try:
 except ImportError:
     from hub_bridge import HUB_PROTOCOL_VERSION, emit_hub_event
 
-PLUGIN_VERSION = "1.3.1"
+PLUGIN_VERSION = "1.4.0"
 
 # 白名单解析缓存 TTL（秒）：配置修改后最多延迟该时长生效
 _WL_CACHE_TTL = 60
@@ -53,12 +52,28 @@ class IgnoreAtPlugin(Star):
         # 忽略统计：持久化到 plugin_data，重启不丢失
         # users 结构: {f"{群号}|{发送者ID}": {"name": 昵称, "count": 次数}}
         self.stats = {"ignored": 0, "users": {}}
-        self._stats_path = os.path.join(
+        try:
+            _data_dir = os.path.abspath(str(StarTools.get_data_dir(PLUGIN_NAME)))
+        except Exception:
+            _data_dir = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                "plugin_data",
+                PLUGIN_NAME,
+            )
+        os.makedirs(_data_dir, exist_ok=True)
+        self._stats_path = os.path.join(_data_dir, "stats.json")
+        _legacy_stats = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "plugin_data",
             PLUGIN_NAME,
             "stats.json",
         )
+        if os.path.isfile(_legacy_stats) and not os.path.exists(self._stats_path):
+            import shutil
+            try:
+                shutil.copy2(_legacy_stats, self._stats_path)
+            except Exception:
+                pass
         self._load_stats()
         # 白名单解析缓存: (时间戳, 集合)，配置修改后最多缓存 60 秒
         self._wl_cache: tuple[float, set[str]] = (0.0, set())
